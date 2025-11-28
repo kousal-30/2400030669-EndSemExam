@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Student List - Client Pagination</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border:1px solid #ddd;text-align:left}
+    .pagination{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+    .page-btn{padding:6px 10px;border-radius:6px;border:1px solid #ccc;cursor:pointer;background:#fff}
+    .page-btn.active{font-weight:bold;border-color:#333}
+    .page-btn.disabled{opacity:.5;cursor:default}
+  </style>
+</head>
+<body>
+  <h2>Students</h2>
+  <label>Rows per page:
+    <select id="rowsPerPage">
+      <option value="5">5</option>
+      <option value="10" selected>10</option>
+      <option value="25">25</option>
+    </select>
+  </label>
+
+  <table id="studentsTable">
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Class</th><th>Roll</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="pagination" id="pagination"></div>
+
+<script>
+  // ====== sample data (replace with real fetch) ======
+  const students = Array.from({length: 123}).map((_,i)=>({
+    id: i+1,
+    name: `Student ${i+1}`,
+    class: `C${(i % 12)+1}`,
+    roll: (i%30)+1
+  }));
+  // ==================================================
+
+  const tableBody = document.querySelector('#studentsTable tbody');
+  const pagination = document.getElementById('pagination');
+  const rowsPerPageSelect = document.getElementById('rowsPerPage');
+
+  let currentPage = 1;
+  let rowsPerPage = parseInt(rowsPerPageSelect.value, 10);
+
+  function renderTablePage(page) {
+    currentPage = page;
+    const start = (page - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    const slice = students.slice(start, end);
+
+    tableBody.innerHTML = slice.map(s => `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.name}</td>
+        <td>${s.class}</td>
+        <td>${s.roll}</td>
+      </tr>`).join('') || `<tr><td colspan="4">No records</td></tr>`;
+
+    renderPaginationControls();
+  }
+
+  function renderPaginationControls() {
+    const totalPages = Math.ceil(students.length / rowsPerPage);
+    const maxButtons = 7; // show up to 7 page buttons
+
+    let start = Math.max(1, currentPage - Math.floor(maxButtons/2));
+    let end = Math.min(totalPages, start + maxButtons - 1);
+    if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
+
+    const buttons = [];
+
+    buttons.push(`<button class="page-btn ${currentPage===1?'disabled':''}" ${currentPage===1?'disabled':''} onclick="renderTablePage(${currentPage-1})">Prev</button>`);
+
+    for (let p = start; p <= end; p++) {
+      buttons.push(`<button class="page-btn ${p===currentPage?'active':''}" onclick="renderTablePage(${p})">${p}</button>`);
+    }
+
+    buttons.push(`<button class="page-btn ${currentPage===totalPages?'disabled':''}" ${currentPage===totalPages?'disabled':''} onclick="renderTablePage(${currentPage+1})">Next</button>`);
+
+    pagination.innerHTML = buttons.join('');
+  }
+
+  // change rows per page
+  rowsPerPageSelect.addEventListener('change', () => {
+    rowsPerPage = parseInt(rowsPerPageSelect.value, 10);
+    renderTablePage(1);
+  });
+
+  // init
+  renderTablePage(1);
+
+  // expose to buttons' inline handlers
+  window.renderTablePage = renderTablePage;
+</script>
+</body>
+</html>
